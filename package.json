@@ -6,16 +6,16 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/index.js",
-    "dev": "nodemon --exec node --loader ts-node/esm src/index.ts"
+    "start": "node dist/server.js",
+    "dev": "nodemon --exec node --loader ts-node/esm src/server.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "dotenv": "16.4",
-    "express": "5.1",
-    "pg": "8.13"
+    "dotenv": "^16.4",
+    "express": "^5.1",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",

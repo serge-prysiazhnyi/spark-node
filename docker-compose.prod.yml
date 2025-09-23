@@ -1,0 +1,10 @@
+version: "3.9"
+
+services:
+  app:
+    environment:
+      - NODE_ENV=production
+    command: ["node", "dist/index.js"] # Or npm start; no dev tools
+
+  db:
+    ports: [] # Don't expose DB publicly in prod (access via app only)
