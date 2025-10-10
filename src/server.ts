@@ -1,18 +1,15 @@
 import express, { type Request, type Response } from "express";
-import path from "path";
-import { fileURLToPath } from "url";
 
 import adminRouter from "./routes/admin.js";
-import productsRouter from "./routes/products.js";
+import productsRouter from "./routes/api/v1/products.js";
+import productsWebRouter from "./routes/web/products.routes.js";
 import ordersRouter from "./routes/orders.js";
-import cartRouter from "./routes/cart.js";
+import cartWebRouter from "./routes/web/cart.routes.js";
+import homeWebRouter from "./routes/web/home.routes.js";
 
 import { get404Page } from "./controllers/error.js";
 
 import pool from "./db/index.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -30,10 +27,14 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use("/cart", cartWebRouter);
+app.use("/products", productsWebRouter);
+
 app.use("/admin", adminRouter);
 app.use("/products", productsRouter);
 app.use("/orders", ordersRouter);
-app.use("/cart", cartRouter);
+
+app.use("/", homeWebRouter);
 
 app.get("/health", async (req: Request, res: Response) => {
   try {
@@ -46,13 +47,6 @@ app.get("/health", async (req: Request, res: Response) => {
     console.error(err);
     res.status(500).json({ status: "error", message: "DB connection failed" });
   }
-});
-
-app.get("/", async (_: Request, res: Response) => {
-  res.render(path.join(__dirname, "views", "index.ejs"), {
-    path: "/",
-    pageTitle: "home",
-  });
 });
 
 app.use(get404Page);

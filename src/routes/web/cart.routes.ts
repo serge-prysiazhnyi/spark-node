@@ -1,6 +1,6 @@
 import express from "express";
 
-import { getCart } from "../controllers/cart.js";
+import { getCart } from "../../controllers/cart.js";
 
 const router = express.Router();
 
