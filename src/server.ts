@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import adminRouter from "./routes/admin.js";
 import productsRouter from "./routes/products.js";
 import ordersRouter from "./routes/orders.js";
+import cartRouter from "./routes/cart.js";
 
 import { get404Page } from "./controllers/error.js";
 
@@ -32,6 +33,7 @@ app.use((req, res, next) => {
 app.use("/admin", adminRouter);
 app.use("/products", productsRouter);
 app.use("/orders", ordersRouter);
+app.use("/cart", cartRouter);
 
 app.get("/health", async (req: Request, res: Response) => {
   try {
@@ -47,7 +49,10 @@ app.get("/health", async (req: Request, res: Response) => {
 });
 
 app.get("/", async (_: Request, res: Response) => {
-  res.sendFile(path.join(__dirname, "views", "index.html"));
+  res.render(path.join(__dirname, "views", "index.ejs"), {
+    path: "/",
+    pageTitle: "home",
+  });
 });
 
 app.use(get404Page);

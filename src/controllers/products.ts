@@ -2,7 +2,6 @@ import type { Response, Request } from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import pool from "../db/index.js";
 import type { ProductBody, Product } from "../types.js";
 
 import { ProductModel } from "../models/product.js";
@@ -14,7 +13,7 @@ export const getProducts = async (_: Request, res: Response) => {
   try {
     const result = await ProductModel.findAll();
 
-    return res.render(path.join(__dirname, "../views/products.ejs"), {
+    return res.render(path.join(__dirname, "../views/shop/products-list.ejs"), {
       products: result,
       pageTitle: "Products",
       path: "/products",
@@ -26,7 +25,7 @@ export const getProducts = async (_: Request, res: Response) => {
 };
 
 export const getNewProduct = (_: Request, res: Response) => {
-  res.render(path.join(__dirname, "../views/new-product.ejs"), {
+  res.render(path.join(__dirname, "../views/admin/new-product.ejs"), {
     pageTitle: "add product",
     path: "products/new",
   });
