@@ -1,3 +1,9 @@
+export interface ProductData {
+  name: string;
+  price: number;
+  stock: number;
+}
+
 export interface ProductBody {
   name: string;
   price: string;

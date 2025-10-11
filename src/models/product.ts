@@ -47,7 +47,7 @@ export class ProductModel {
 
     const result = await pool.query(
       "UPDATE products SET name = $1, price = $2, stock = $3 WHERE id = $4 RETURNING *",
-      [id, name, price, stock]
+      [name, price, stock, id]
     );
 
     return result.rows[0] || null;

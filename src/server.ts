@@ -1,7 +1,7 @@
 import express, { type Request, type Response } from "express";
 
 import adminRouter from "./routes/admin.js";
-import productsRouter from "./routes/api/v1/products.js";
+import productsAPIRouter from "./routes/api/v1/products.js";
 import productsWebRouter from "./routes/web/products.routes.js";
 import ordersRouter from "./routes/orders.js";
 import cartWebRouter from "./routes/web/cart.routes.js";
@@ -31,7 +31,7 @@ app.use("/cart", cartWebRouter);
 app.use("/products", productsWebRouter);
 
 app.use("/admin", adminRouter);
-app.use("/products", productsRouter);
+app.use("/api/v1/products", productsAPIRouter);
 app.use("/orders", ordersRouter);
 
 app.use("/", homeWebRouter);

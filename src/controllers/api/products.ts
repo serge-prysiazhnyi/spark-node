@@ -1,0 +1,130 @@
+import type { Response, Request } from "express";
+
+import type { ProductBody, Product } from "../../types.js";
+import { ProductService } from "../../services/productService.js";
+import { handleServerError } from "../../utils/handleServerError/handleServerError.js";
+
+export const getProducts = async (_: Request, res: Response) => {
+  try {
+    const products = await ProductService.getAllProducts();
+
+    return res.json(products);
+  } catch (err) {
+    handleServerError(res, err);
+  }
+};
+
+export const getProduct = async (
+  req: Request<{ id: string }, {}, {}>,
+  res: Response<Product | { message: string }>
+) => {
+  const id = req.params.id;
+  try {
+    const result = await ProductService.getProductById(id);
+
+    if (!result) {
+      return res.status(404).json({ message: "product not found" });
+    }
+
+    res.json(result);
+  } catch (err) {
+    handleServerError(res, err);
+  }
+};
+
+export const postNewProduct = async (
+  req: Request<{}, {}, ProductBody>,
+  res: Response
+) => {
+  const { name, price, stock } = req.body;
+
+  const validateProductData = ProductService.validateProductInput({
+    name,
+    price,
+    stock,
+  });
+
+  if (!validateProductData.isValid) {
+    validateProductData.errors.forEach((err) => {
+      console.error(err);
+
+      return res.status(400).json({ message: "Product data validation error" });
+    });
+  }
+
+  const priceNum = parseFloat(price);
+  const stockNum = parseInt(stock);
+
+  try {
+    await ProductService.createProduct({
+      name,
+      price: priceNum,
+      stock: stockNum,
+    });
+
+    res.status(201).send();
+  } catch (err) {
+    handleServerError(res, err);
+  }
+};
+
+export const updateProduct = async (
+  req: Request<{ id: string }, {}, ProductBody>,
+  res: Response<Product | { message: string }>
+) => {
+  const id = req.params.id;
+  const { name, price, stock } = req.body;
+
+  const validateProductData = ProductService.validateProductInput({
+    name,
+    price,
+    stock,
+  });
+
+  if (!validateProductData.isValid) {
+    validateProductData.errors.forEach((err) => {
+      console.error(err);
+
+      return res.status(400).json({ message: "Product data validation error" });
+    });
+  }
+
+  const priceNum = parseFloat(price);
+  const stockNum = parseInt(stock);
+
+  try {
+    const product = await ProductService.updateProduct({
+      id,
+      name,
+      price: priceNum,
+      stock: stockNum,
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    return res.json(product);
+  } catch (err) {
+    handleServerError(res, err);
+  }
+};
+
+export const deleteProduct = async (
+  req: Request<{ id: string }>,
+  res: Response
+) => {
+  const id = req.params.id;
+
+  try {
+    const deleted = await ProductService.deleteProduct(id);
+
+    if (!deleted) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    return res.status(204).send();
+  } catch (err) {
+    handleServerError(res, err);
+  }
+};
