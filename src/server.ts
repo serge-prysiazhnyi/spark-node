@@ -7,7 +7,7 @@ import ordersRouter from "./routes/orders.js";
 import cartWebRouter from "./routes/web/cart.routes.js";
 import homeWebRouter from "./routes/web/home.routes.js";
 
-import { get404Page } from "./controllers/error.js";
+import { get404Page } from "./controllers/web/error.js";
 
 import pool from "./db/index.js";
 
