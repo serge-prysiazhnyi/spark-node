@@ -1,6 +1,6 @@
 import express from "express";
 
-import { getHome } from "../../controllers/home.js";
+import { getHome } from "../../controllers/web/home.js";
 
 const router = express.Router();
 

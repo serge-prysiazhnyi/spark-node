@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const getHome = async (_: Request, res: Response) => {
-  res.render(path.join(__dirname, "..", "views", "index.ejs"), {
+  res.render(path.join(__dirname, "../..", "views", "index.ejs"), {
     path: "/",
     pageTitle: "home",
   });
