@@ -3,7 +3,7 @@ import express, { type Request, type Response } from "express";
 import adminRouter from "./routes/admin.js";
 import productsAPIRouter from "./routes/api/v1/products.js";
 import productsWebRouter from "./routes/web/products.routes.js";
-import ordersRouter from "./routes/orders.js";
+import ordersAPIRouter from "./routes/api/v1/orders.js";
 import cartWebRouter from "./routes/web/cart.routes.js";
 import homeWebRouter from "./routes/web/home.routes.js";
 
@@ -32,7 +32,7 @@ app.use("/products", productsWebRouter);
 
 app.use("/admin", adminRouter);
 app.use("/api/v1/products", productsAPIRouter);
-app.use("/orders", ordersRouter);
+app.use("/api/v1/orders", ordersAPIRouter);
 
 app.use("/", homeWebRouter);
 

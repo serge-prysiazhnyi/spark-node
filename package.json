@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "dev": "nodemon --exec node --loader ts-node/esm src/server.ts",
     "dev-docker": "docker-compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
-    "prod-docker": "docker-compose -f docker-compose.yml -f docker-compose.prod.yml up --build"
+    "prod-docker": "docker-compose -f docker-compose.yml -f docker-compose.prod.yml up --build",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
