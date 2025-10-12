@@ -1,11 +1,11 @@
 import pool from "../db/index.js";
-import type { OrderData } from "../types.js";
+import type { OrderData, Order } from "../types/orders.js";
 
 export class OrderModel {
   /**
    * Get all orders
    */
-  static async findAll() {
+  static async findAll(): Promise<Order[]> {
     const result = await pool.query("SELECT * FROM orders");
 
     return result.rows;
@@ -13,7 +13,7 @@ export class OrderModel {
   /**
    * Get a single order by ID
    */
-  static async findById(id: string) {
+  static async findById(id: string): Promise<Order> {
     const result = await pool.query("SELECT * FROM orders WHERE id=$1", [id]);
 
     return result.rows[0] || null;
@@ -21,7 +21,7 @@ export class OrderModel {
   /**
    * Create a new order
    */
-  static async create(orderData: OrderData) {
+  static async create(orderData: OrderData): Promise<Order> {
     const { user_id, product_id, quantity, total } = orderData;
 
     const query = `
@@ -40,7 +40,7 @@ export class OrderModel {
   /**
    * Update a order by ID
    */
-  static async update(id: string, orderData: OrderData) {
+  static async update(id: string, orderData: OrderData): Promise<Order> {
     const { user_id, product_id, quantity, total } = orderData;
 
     const query = `

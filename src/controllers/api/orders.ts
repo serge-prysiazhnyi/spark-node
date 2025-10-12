@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 
-import type { Order, OrderBody } from "../../types.js";
+import type { Order, OrderBody } from "../../types/orders.js";
 
 import { OrderService } from "../../services/orderService.js";
 

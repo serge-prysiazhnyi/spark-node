@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import type { ProductBody } from "../../types.js";
+import type { ProductBody } from "../../types/products.js";
 import { ProductService } from "../../services/productService.js";
 
 const __filename = fileURLToPath(import.meta.url);

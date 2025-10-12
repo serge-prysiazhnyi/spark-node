@@ -1,5 +1,5 @@
 import { ProductModel } from "../models/product.js";
-import type { ProductData, ProductBody } from "../types.js";
+import type { ProductData, ProductBody } from "../types/products.js";
 
 export class ProductService {
   static async getAllProducts() {

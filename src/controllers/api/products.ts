@@ -1,6 +1,6 @@
 import type { Response, Request } from "express";
 
-import type { ProductBody, Product } from "../../types.js";
+import type { ProductBody, Product } from "../../types/products.js";
 import { ProductService } from "../../services/productService.js";
 import { handleServerError } from "../../utils/handleServerError/handleServerError.js";
 

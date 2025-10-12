@@ -1,5 +1,5 @@
 import pool from "../db/index.js";
-import type { Product, ProductBody } from "../types.js";
+import type { Product, ProductData } from "../types/products.js";
 
 export class ProductModel {
   /**
@@ -21,11 +21,7 @@ export class ProductModel {
   /**
    * Create a new product
    */
-  static async create(data: {
-    name: string;
-    price: number;
-    stock: number;
-  }): Promise<Product> {
+  static async create(data: ProductData): Promise<Product> {
     const { name, price, stock } = data;
 
     const query = `
@@ -39,10 +35,7 @@ export class ProductModel {
   /**
    * Update a product by ID
    */
-  static async update(
-    id: string,
-    data: { name: string; price: number; stock: number }
-  ): Promise<Product | null> {
+  static async update(id: string, data: ProductData): Promise<Product | null> {
     const { name, price, stock } = data;
 
     const result = await pool.query(

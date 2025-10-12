@@ -1,6 +1,6 @@
 import { OrderModel } from "../models/orders.js";
 import { ProductService } from "./productService.js";
-import type { OrderBody } from "../types.js";
+import type { OrderBody } from "../types/orders.js";
 
 export class OrderService {
   static async getAllOrders() {
