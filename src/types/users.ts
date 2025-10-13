@@ -10,8 +10,6 @@ export interface UserData {
   password_hash: string;
 }
 
-export interface User {
-  name: string;
-  email: string;
+export interface User extends UserData {
   id: number;
 }

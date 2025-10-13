@@ -6,7 +6,7 @@ export class UserModel {
    * Get all products
    */
   static async findAll(): Promise<User[]> {
-    const result = await pool.query('"SELECT * FROM users ORDER BY id"');
+    const result = await pool.query("SELECT * FROM users ORDER BY id");
 
     return result.rows;
   }
@@ -18,6 +18,32 @@ export class UserModel {
     const result = await pool.query("SELECT * FROM users WHERE id = $1", [id]);
 
     return result.rows[0] || null;
+  }
+
+  /**
+   * Get a user by email
+   */
+  static async findByEmail(email: string): Promise<User | null> {
+    const result = await pool.query("SELECT * FROM users WHERE email = $1", [
+      email,
+    ]);
+
+    return result.rows[0] || null;
+  }
+
+  /**
+   * Check if an email is already taken
+   */
+  static async emailExistsForOtherUser(
+    email: string,
+    excludeUserId: string
+  ): Promise<boolean> {
+    const result = await pool.query(
+      "SELECT 1 FROM users WHERE email = $1 id != $2",
+      [email, excludeUserId]
+    );
+
+    return result.rows.length > 0;
   }
 
   /**
@@ -41,7 +67,7 @@ export class UserModel {
     const { name, email, password_hash } = data;
 
     const query = `
-        UPDATE users SET name = $1, email = $2, password_hash = 3$ WHERE id=$4 
+        UPDATE users SET name = $1, email = $2, password_hash = $3 WHERE id = $4 
         RETURNING id, name, email
     `;
 

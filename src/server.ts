@@ -1,11 +1,11 @@
 import express, { type Request, type Response } from "express";
 
-import adminRouter from "./routes/admin.js";
 import productsAPIRouter from "./routes/api/v1/products.js";
 import productsWebRouter from "./routes/web/products.routes.js";
 import ordersAPIRouter from "./routes/api/v1/orders.js";
 import cartWebRouter from "./routes/web/cart.routes.js";
 import homeWebRouter from "./routes/web/home.routes.js";
+import usersAPIRouter from "./routes/api/v1/users.js";
 
 import { get404Page } from "./controllers/web/error.js";
 
@@ -30,9 +30,9 @@ app.use((req, res, next) => {
 app.use("/cart", cartWebRouter);
 app.use("/products", productsWebRouter);
 
-app.use("/admin", adminRouter);
 app.use("/api/v1/products", productsAPIRouter);
 app.use("/api/v1/orders", ordersAPIRouter);
+app.use("/api/v1/users", usersAPIRouter);
 
 app.use("/", homeWebRouter);
 
