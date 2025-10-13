@@ -1,3 +1,4 @@
+import { describe } from "node:test";
 import { ProductModel } from "../models/product.js";
 import type { ProductData, ProductBody } from "../types/products.js";
 
@@ -16,6 +17,7 @@ export class ProductService {
     if (!data.name) errors.push("Name is required");
     if (!data.price) errors.push("Price is required");
     if (!data.stock) errors.push("Stock is required");
+    if (!data.description) errors.push("Stock is description");
 
     const price = parseFloat(data.price);
     if (isNaN(price) || price < 0) errors.push("Invalid price");
@@ -26,7 +28,7 @@ export class ProductService {
     return {
       isValid: errors.length === 0,
       errors,
-      data: { name: data.name, price, stock },
+      data: { name: data.name, price, stock, description: data.description },
     };
   }
 
@@ -39,12 +41,12 @@ export class ProductService {
   }
 
   static async updateProduct(data: ProductData & { id: string }) {
-    const { name, price, stock, id } = data;
+    const { name, price, stock, description, id } = data;
 
     if (data.price < 0) throw new Error("Price must be positive");
     if (data.stock < 0) throw new Error("Stock must be non-negative");
 
-    return await ProductModel.update(id, { name, price, stock });
+    return await ProductModel.update(id, { name, price, stock, description });
   }
 
   static async deleteProduct(id: string) {

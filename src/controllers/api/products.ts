@@ -36,12 +36,13 @@ export const postNewProduct = async (
   req: Request<{}, {}, ProductBody>,
   res: Response
 ) => {
-  const { name, price, stock } = req.body;
+  const { name, price, stock, description } = req.body;
 
   const validateProductData = ProductService.validateProductInput({
     name,
     price,
     stock,
+    description,
   });
 
   if (!validateProductData.isValid) {
@@ -60,6 +61,7 @@ export const postNewProduct = async (
       name,
       price: priceNum,
       stock: stockNum,
+      description,
     });
 
     res.status(201).send();
@@ -73,12 +75,13 @@ export const updateProduct = async (
   res: Response<Product | { message: string }>
 ) => {
   const id = req.params.id;
-  const { name, price, stock } = req.body;
+  const { name, price, stock, description } = req.body;
 
   const validateProductData = ProductService.validateProductInput({
     name,
     price,
     stock,
+    description,
   });
 
   if (!validateProductData.isValid) {
@@ -98,6 +101,7 @@ export const updateProduct = async (
       name,
       price: priceNum,
       stock: stockNum,
+      description,
     });
 
     if (!product) {
