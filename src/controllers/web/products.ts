@@ -3,19 +3,26 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import type { ProductBody } from "../../types/products.js";
+import type { ProductQuery } from "../../types/products.js";
 import { ProductService } from "../../services/productService.js";
+import { parseProductQuery } from "../../utils/queryParsers/products/index.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const getProducts = async (_: Request, res: Response) => {
+export const getProducts = async (
+  req: Request<{}, {}, {}, ProductQuery>,
+  res: Response
+) => {
+  const queryOptions = parseProductQuery(req.query);
+
   try {
-    const products = await ProductService.getAllProducts();
+    const products = await ProductService.getAllProducts(queryOptions);
 
     return res.render(
       path.join(__dirname, "../../views/shop/products-list.ejs"),
       {
-        products,
+        products: products.data,
         pageTitle: "Products",
         path: "/products",
       }

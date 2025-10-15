@@ -1,10 +1,13 @@
-import { describe } from "node:test";
 import { ProductModel } from "../models/product.js";
-import type { ProductData, ProductBody } from "../types/products.js";
+import type {
+  ProductData,
+  ProductBody,
+  ProductFilterOptions,
+} from "../types/products.js";
 
 export class ProductService {
-  static async getAllProducts() {
-    return await ProductModel.findAll();
+  static async getAllProducts(options: ProductFilterOptions) {
+    return await ProductModel.findAll(options);
   }
 
   static async getProductById(id: string) {

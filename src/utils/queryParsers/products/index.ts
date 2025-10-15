@@ -1,0 +1,28 @@
+import type { ProductQuery } from "../../../types/products.js";
+
+export const parseProductQuery = (query: ProductQuery) => {
+  const { page, limit, sort, order, search, minPrice, maxPrice } = query;
+
+  // Validate and parse query params
+  const pageNum = Math.max(parseInt(page || "1"));
+  const limitNum = Math.min(100, parseInt(limit || "20"));
+  const sortField = sort || "id";
+  const sortOrder = (
+    ["ASC", "DESC"].includes((query.order || "asc").toUpperCase())
+      ? (query.order || "asc").toUpperCase()
+      : "ASC"
+  ) as "ASC" | "DESC";
+  const minPriceNum = parseFloat(minPrice || "0");
+  const maxPriceNum = parseFloat(maxPrice || "999999");
+  const searchStr = search?.trim() ?? "";
+
+  return {
+    page: pageNum,
+    limit: limitNum,
+    sort: sortField,
+    order: sortOrder,
+    search: searchStr,
+    minPrice: minPriceNum,
+    maxPrice: maxPriceNum,
+  };
+};

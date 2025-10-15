@@ -1,14 +1,76 @@
 import pool from "../db/index.js";
-import type { Product, ProductData } from "../types/products.js";
+import type {
+  Product,
+  ProductData,
+  ProductFilterOptions,
+} from "../types/products.js";
+
+import type { PaginatedResponse } from "../types/shared.js";
 
 export class ProductModel {
   /**
    * Get all products
    */
-  static async findAll(): Promise<Product[]> {
-    const result = await pool.query("SELECT * FROM products");
+  static async findAll(
+    options: ProductFilterOptions
+  ): Promise<PaginatedResponse<Product[]>> {
+    // extract query params
+    const { page, limit, sort, order, search, minPrice, maxPrice } = options;
+    // count offset
+    const offset = (page - 1) * limit;
 
-    return result.rows;
+    // define available sort options
+    // move to constants
+    const allowedSortColumns = ["id", "name", "price", "stock", "created_at"];
+    const sortColumn = allowedSortColumns.includes(sort) ? sort : "id";
+
+    // Build params array
+    const params: (number | string)[] = [minPrice, maxPrice];
+
+    // Build WHERE clause
+    let whereClause = "price BETWEEN $1 and $2";
+
+    //
+    if (search && search.trim()) {
+      whereClause += " AND (name ILIKE $3 OR description ILIKE $3)";
+      params.push(`%${search}%`);
+    }
+
+    // Add pagination params
+    const limitParam = params.length + 1;
+    const offsetParam = params.length + 2;
+
+    try {
+      // Get count
+      // count is needed to count total
+      const countQuery = `SELECT COUNT(*) as total FROM products WHERE ${whereClause}`;
+      const countResult = await pool.query(
+        countQuery,
+        params.slice(0, search ? 3 : 2)
+      );
+      // total is needed for pagination
+      const total = parseInt(countResult.rows[0].total);
+
+      const productsQuery = `
+      SELECT id, name, description, price, stock FROM products
+      WHERE ${whereClause}
+      ORDER BY ${sortColumn} ${order}
+      LIMIT $${limitParam} OFFSET $${offsetParam}
+      `;
+
+      const productsResult = await pool.query(productsQuery, [
+        ...params,
+        limit,
+        offset,
+      ]);
+
+      return {
+        data: productsResult.rows,
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      };
+    } catch (err) {
+      throw new Error(`Database error: ${err}`);
+    }
   }
   /**
    * Get a single product by ID

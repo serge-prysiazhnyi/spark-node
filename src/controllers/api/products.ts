@@ -1,12 +1,22 @@
 import type { Response, Request } from "express";
 
-import type { ProductBody, Product } from "../../types/products.js";
+import type {
+  ProductBody,
+  Product,
+  ProductQuery,
+} from "../../types/products.js";
 import { ProductService } from "../../services/productService.js";
 import { handleServerError } from "../../utils/handleServerError/handleServerError.js";
+import { parseProductQuery } from "../../utils/queryParsers/products/index.js";
 
-export const getProducts = async (_: Request, res: Response) => {
+export const getProducts = async (
+  req: Request<{}, {}, {}, ProductQuery>,
+  res: Response
+) => {
   try {
-    const products = await ProductService.getAllProducts();
+    const queryOptions = parseProductQuery(req.query);
+
+    const products = await ProductService.getAllProducts(queryOptions);
 
     return res.json(products);
   } catch (err) {

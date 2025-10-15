@@ -15,3 +15,23 @@ export interface ProductBody {
 export interface Product extends ProductBody {
   id: number;
 }
+
+export interface ProductQuery {
+  page?: string;
+  limit?: string;
+  sort?: string;
+  order?: "asc" | "desc";
+  search?: string;
+  minPrice?: string;
+  maxPrice?: string;
+}
+
+export interface ProductFilterOptions {
+  page: number;
+  limit: number;
+  sort: string;
+  order: "ASC" | "DESC";
+  search?: string;
+  minPrice: number;
+  maxPrice: number;
+}
