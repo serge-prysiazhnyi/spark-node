@@ -1,5 +1,7 @@
 import { Pool } from "pg";
 
+// import { seedProducts } from "./seed.js";
+
 const pool = new Pool({
   user: process.env.DB_USER,
   host: process.env.DB_HOST,
@@ -38,6 +40,9 @@ async function initDB() {
       CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
     `);
     console.log("DB initialized");
+
+    // seed more products
+    // seedProducts(25);
   } catch (err) {
     console.error("DB init error:", err);
   }
