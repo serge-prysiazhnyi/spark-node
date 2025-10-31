@@ -4,7 +4,7 @@ export const parseProductQuery = (query: ProductQuery) => {
   const { page, limit, sort, order, search, minPrice, maxPrice } = query;
 
   // Validate and parse query params
-  const pageNum = Math.max(parseInt(page || "1"));
+  const pageNum = Math.max(parseInt(page || "1"), 1);
   const limitNum = Math.min(100, parseInt(limit || "20"));
   const sortField = sort || "id";
   const sortOrder = (
