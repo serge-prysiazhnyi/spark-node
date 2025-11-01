@@ -1,14 +1,76 @@
 import pool from "../db/index.js";
-import type { OrderData, Order } from "../types/orders.js";
+import type { OrderData, Order, OrderFilterOptions } from "../types/orders.js";
 
+import type { PaginatedResponse } from "../types/shared.js";
 export class OrderModel {
   /**
    * Get all orders
    */
-  static async findAll(): Promise<Order[]> {
-    const result = await pool.query("SELECT * FROM orders");
+  static async findAll(
+    options: OrderFilterOptions
+  ): Promise<PaginatedResponse<Order[]>> {
+    const { page, limit, sort, order, userId, productId, minTotal, maxTotal } =
+      options;
 
-    return result.rows;
+    const offset = limit * (page - 1);
+
+    let whereClause = `
+    WHERE total BETWEEN $1 and $2
+    `;
+
+    const params = [minTotal, maxTotal];
+
+    if (userId) {
+      whereClause += ` AND user_id=$${params.length + 1}`;
+
+      params.push(userId);
+    }
+
+    if (productId) {
+      whereClause += ` AND product_id=$${params.length + 1}`;
+
+      params.push(productId);
+    }
+
+    const allowedSortColumns = [
+      "id",
+      "user_id",
+      "product_id",
+      "quantity",
+      "total",
+      "created_at",
+    ];
+    const sortColumn = allowedSortColumns.includes(sort) ? sort : "id";
+
+    const limitParam = params.length + 1;
+    const offsetParam = params.length + 2;
+
+    try {
+      // get total
+      const countQuery = `SELECT COUNT(*) as total FROM orders ${whereClause}`;
+      const countResult = await pool.query(countQuery, params);
+      const total = parseInt(countResult.rows[0].total);
+
+      const ordersQuery = `
+        SELECT * FROM orders 
+        ${whereClause}
+        ORDER BY ${sortColumn} ${order} 
+        LIMIT $${limitParam} OFFSET $${offsetParam}
+      `;
+
+      const ordersResult = await pool.query(ordersQuery, [
+        ...params,
+        limit,
+        offset,
+      ]);
+
+      return {
+        data: ordersResult.rows,
+        pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+      };
+    } catch (err) {
+      throw new Error(`Database error: ${err}`);
+    }
   }
   /**
    * Get a single order by ID

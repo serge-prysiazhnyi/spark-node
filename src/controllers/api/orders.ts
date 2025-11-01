@@ -1,14 +1,21 @@
 import type { Request, Response } from "express";
 
-import type { Order, OrderBody } from "../../types/orders.js";
+import type { Order, OrderBody, OrderQuery } from "../../types/orders.js";
 
 import { OrderService } from "../../services/orderService.js";
 
 import { handleServerError } from "../../utils/handleServerError/handleServerError.js";
 
-export const getOrders = async (_: Request, res: Response) => {
+import { parseOrderQuery } from "../../utils/queryParsers/orders/index.js";
+
+export const getOrders = async (
+  req: Request<{}, {}, OrderQuery>,
+  res: Response
+) => {
+  const orderOptions = parseOrderQuery(req.query);
+
   try {
-    const result = await OrderService.getAllOrders();
+    const result = await OrderService.getAllOrders(orderOptions);
 
     return res.json(result);
   } catch (err) {

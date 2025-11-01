@@ -8,11 +8,12 @@ export const parseProductQuery = (query: ProductQuery) => {
   const limitNum = Math.min(100, parseInt(limit || "20"));
   const sortField = sort || "id";
   const sortOrder = (
-    ["ASC", "DESC"].includes((query.order || "asc").toUpperCase())
-      ? (query.order || "asc").toUpperCase()
+    ["ASC", "DESC"].includes((order || "asc").toUpperCase())
+      ? (order || "asc").toUpperCase()
       : "ASC"
   ) as "ASC" | "DESC";
   const minPriceNum = parseFloat(minPrice || "0");
+  // refactor fallback value
   const maxPriceNum = parseFloat(maxPrice || "999999");
   const searchStr = search?.trim() ?? "";
 

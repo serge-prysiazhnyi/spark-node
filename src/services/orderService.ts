@@ -1,10 +1,10 @@
 import { OrderModel } from "../models/orders.js";
 import { ProductService } from "./productService.js";
-import type { OrderBody } from "../types/orders.js";
+import type { OrderBody, OrderFilterOptions } from "../types/orders.js";
 
 export class OrderService {
-  static async getAllOrders() {
-    return await OrderModel.findAll();
+  static async getAllOrders(options: OrderFilterOptions) {
+    return await OrderModel.findAll(options);
   }
 
   static async getOrderById(id: string) {

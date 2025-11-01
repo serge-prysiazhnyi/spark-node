@@ -14,3 +14,25 @@ export interface OrderBody {
 export interface Order extends OrderBody {
   id: number;
 }
+
+export type OrderQuery = {
+  page?: string;
+  limit?: string;
+  sort?: string;
+  order?: "asc" | "desc";
+  user_id?: string;
+  product_id?: string;
+  minTotal?: string;
+  maxTotal?: string;
+};
+
+export interface OrderFilterOptions {
+  page: number;
+  limit: number;
+  sort: string;
+  order: "ASC" | "DESC";
+  userId?: number;
+  productId?: number;
+  minTotal: number;
+  maxTotal: number;
+}
