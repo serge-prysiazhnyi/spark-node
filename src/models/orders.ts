@@ -8,7 +8,7 @@ export class OrderModel {
    */
   static async findAll(
     options: OrderFilterOptions
-  ): Promise<PaginatedResponse<Order[]>> {
+  ): Promise<PaginatedResponse<Order>> {
     const { page, limit, sort, order, userId, productId, minTotal, maxTotal } =
       options;
 
@@ -47,14 +47,33 @@ export class OrderModel {
 
     try {
       // get total
-      const countQuery = `SELECT COUNT(*) as total FROM orders ${whereClause}`;
+      const countQuery = `SELECT COUNT(orders.id) as total FROM orders INNER JOIN users ON orders.user_id = users.id ${whereClause}`;
       const countResult = await pool.query(countQuery, params);
       const total = parseInt(countResult.rows[0].total);
 
       const ordersQuery = `
-        SELECT * FROM orders 
-        ${whereClause}
-        ORDER BY ${sortColumn} ${order} 
+        SELECT 
+          orders.id,
+          orders.user_id,
+          orders.product_id,
+          orders.quantity,
+          orders.total,
+          orders.created_at,
+          json_build_object(
+            'id', users.id,
+            'name', users.name,
+            'email', users.email
+          ) as user,
+          json_build_object(
+            'id', products.id,
+            'name', products.name,
+            'price', products.price
+          ) as product
+        FROM orders 
+        INNER JOIN users ON orders.user_id = users.id 
+        INNER JOIN products ON orders.product_id = products.id
+        ${whereClause} 
+        ORDER BY orders.${sortColumn} ${order} 
         LIMIT $${limitParam} OFFSET $${offsetParam}
       `;
 
@@ -64,8 +83,19 @@ export class OrderModel {
         offset,
       ]);
 
+      const data = ordersResult.rows.map((row) => ({
+        id: row.id,
+        user_id: row.user_id,
+        product_id: row.product_id,
+        quantity: row.quantity,
+        total: row.total,
+        created_at: row.created_at,
+        user: row.user,
+        product: row.product,
+      }));
+
       return {
-        data: ordersResult.rows,
+        data: data,
         pagination: { page, limit, total, pages: Math.ceil(total / limit) },
       };
     } catch (err) {
@@ -76,7 +106,26 @@ export class OrderModel {
    * Get a single order by ID
    */
   static async findById(id: string): Promise<Order> {
-    const result = await pool.query("SELECT * FROM orders WHERE id=$1", [id]);
+    const query = `
+      SELECT
+        orders.*,
+        json_build_object(
+          'id', users.id,
+          'name', users.name,
+          'email', users.email
+        ) as user,
+        json_build_object(
+          'id', products.id,
+          'name', products.name,
+          'price', products.price
+        ) as product
+      FROM orders 
+      INNER JOIN users ON orders.user_id = users.id 
+      INNER JOIN products ON orders.product_id = products.id 
+      WHERE orders.id=$1
+    `;
+
+    const result = await pool.query(query, [id]);
 
     return result.rows[0] || null;
   }

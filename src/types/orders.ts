@@ -13,6 +13,16 @@ export interface OrderBody {
 
 export interface Order extends OrderBody {
   id: number;
+  user: {
+    id: number;
+    name: string;
+    email: string;
+  };
+  product: {
+    id: number;
+    name: string;
+    email: string;
+  };
 }
 
 export type OrderQuery = {
