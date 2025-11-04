@@ -46,13 +46,14 @@ export const postNewProduct = async (
   req: Request<{}, {}, ProductBody>,
   res: Response
 ) => {
-  const { name, price, stock, description } = req.body;
+  const { name, price, stock, description, category_id } = req.body;
 
   const validateProductData = ProductService.validateProductInput({
     name,
     price,
     stock,
     description,
+    category_id,
   });
 
   if (!validateProductData.isValid) {
@@ -65,6 +66,7 @@ export const postNewProduct = async (
 
   const priceNum = parseFloat(price);
   const stockNum = parseInt(stock);
+  const categoryIdNum = parseInt(category_id);
 
   try {
     await ProductService.createProduct({
@@ -72,6 +74,7 @@ export const postNewProduct = async (
       price: priceNum,
       stock: stockNum,
       description,
+      categoryId: categoryIdNum,
     });
 
     res.status(201).send();
@@ -85,13 +88,14 @@ export const updateProduct = async (
   res: Response<Product | { message: string }>
 ) => {
   const id = req.params.id;
-  const { name, price, stock, description } = req.body;
+  const { name, price, stock, description, category_id } = req.body;
 
   const validateProductData = ProductService.validateProductInput({
     name,
     price,
     stock,
     description,
+    category_id,
   });
 
   if (!validateProductData.isValid) {
@@ -104,6 +108,7 @@ export const updateProduct = async (
 
   const priceNum = parseFloat(price);
   const stockNum = parseInt(stock);
+  const categoryIdNum = parseInt(category_id);
 
   try {
     const product = await ProductService.updateProduct({
@@ -112,6 +117,7 @@ export const updateProduct = async (
       price: priceNum,
       stock: stockNum,
       description,
+      categoryId: categoryIdNum,
     });
 
     if (!product) {

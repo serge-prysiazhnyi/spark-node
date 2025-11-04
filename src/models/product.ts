@@ -15,25 +15,39 @@ export class ProductModel {
     options: ProductFilterOptions
   ): Promise<PaginatedResponse<Product[]>> {
     // extract query params
-    const { page, limit, sort, order, search, minPrice, maxPrice } = options;
+    const { page, limit, sort, order, search, minPrice, maxPrice, categoryId } =
+      options;
     // count offset
     const offset = (page - 1) * limit;
 
     // define available sort options
     // move to constants
-    const allowedSortColumns = ["id", "name", "price", "stock", "created_at"];
+    const allowedSortColumns = [
+      "id",
+      "name",
+      "price",
+      "stock",
+      "created_at",
+      "category_id",
+    ];
     const sortColumn = allowedSortColumns.includes(sort) ? sort : "id";
 
     // Build params array
     const params: (number | string)[] = [minPrice, maxPrice];
 
     // Build WHERE clause
-    let whereClause = "price BETWEEN $1 and $2";
+    let whereClause = "products.price BETWEEN $1 and $2";
 
-    //
     if (search && search.trim()) {
-      whereClause += " AND (name ILIKE $3 OR description ILIKE $3)";
+      whereClause += ` AND (products.name ILIKE $${
+        params.length + 1
+      } OR products.description ILIKE $${params.length + 1})`;
       params.push(`%${search}%`);
+    }
+
+    if (categoryId) {
+      whereClause += ` AND products.category_id = $${params.length + 1}`;
+      params.push(categoryId);
     }
 
     // Add pagination params
@@ -44,15 +58,13 @@ export class ProductModel {
       // Get count
       // count is needed to count total
       const countQuery = `SELECT COUNT(*) as total FROM products WHERE ${whereClause}`;
-      const countResult = await pool.query(
-        countQuery,
-        params.slice(0, search ? 3 : 2)
-      );
+      const countResult = await pool.query(countQuery, params);
       // total is needed for pagination
       const total = parseInt(countResult.rows[0].total);
 
       const productsQuery = `
-      SELECT id, name, description, price, stock FROM products
+      SELECT products.*, categories.name AS category FROM products
+      LEFT JOIN categories ON products.category_id = categories.id
       WHERE ${whereClause}
       ORDER BY ${sortColumn} ${order}
       LIMIT $${limitParam} OFFSET $${offsetParam}
@@ -76,7 +88,10 @@ export class ProductModel {
    * Get a single product by ID
    */
   static async findById(id: string): Promise<Product | null> {
-    const result = await pool.query("SELECT * FROM products WHERE id=$1", [id]);
+    const result = await pool.query(
+      "SELECT products.*, categories.name AS category FROM products LEFT JOIN categories ON products.category_id = categories.id WHERE products.id=$1",
+      [id]
+    );
 
     return result.rows[0] || null;
   }
@@ -84,13 +99,19 @@ export class ProductModel {
    * Create a new product
    */
   static async create(data: ProductData): Promise<Product> {
-    const { name, price, stock, description } = data;
+    const { name, price, stock, description, categoryId } = data;
 
     const query = `
-    INSERT INTO products (name, price, stock, description) VALUES ($1, $2, $3, $4) RETURNING *
+      INSERT INTO products (name, price, category_id, stock, description) VALUES ($1, $2, $3, $4, $5) RETURNING *
     `;
 
-    const result = await pool.query(query, [name, price, stock, description]);
+    const result = await pool.query(query, [
+      name,
+      price,
+      categoryId,
+      stock,
+      description,
+    ]);
 
     return result.rows[0];
   }
@@ -98,11 +119,11 @@ export class ProductModel {
    * Update a product by ID
    */
   static async update(id: string, data: ProductData): Promise<Product | null> {
-    const { name, price, stock, description } = data;
+    const { name, price, stock, description, categoryId } = data;
 
     const result = await pool.query(
-      "UPDATE products SET name = $1, price = $2, stock = $3, description = $4 WHERE id = $5 RETURNING *",
-      [name, price, stock, description, id]
+      "UPDATE products SET name = $1, price = $2, category_id = $3, stock = $4, description = $5 WHERE id = $6 RETURNING *",
+      [name, price, categoryId, stock, description, id]
     );
 
     return result.rows[0] || null;

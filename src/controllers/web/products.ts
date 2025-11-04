@@ -61,12 +61,14 @@ export const postNewProduct = async (
     const priceNum = parseFloat(productBody.price);
     const stockNum = parseInt(productBody.stock);
     const description = productBody.description;
+    const categoryIdNum = parseInt(productBody.category_id);
 
     await ProductService.createProduct({
       name,
       price: priceNum,
       stock: stockNum,
       description,
+      categoryId: categoryIdNum,
     });
 
     res.redirect("/products/new");

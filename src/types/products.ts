@@ -3,6 +3,7 @@ export interface ProductData {
   price: number;
   stock: number;
   description: string;
+  categoryId: number;
 }
 
 export interface ProductBody {
@@ -10,6 +11,7 @@ export interface ProductBody {
   price: string;
   stock: string;
   description: string;
+  category_id: string;
 }
 
 export interface Product extends ProductBody {
@@ -24,6 +26,7 @@ export interface ProductQuery {
   search?: string;
   minPrice?: string;
   maxPrice?: string;
+  category_id?: string;
 }
 
 export interface ProductFilterOptions {
@@ -34,4 +37,5 @@ export interface ProductFilterOptions {
   search?: string;
   minPrice: number;
   maxPrice: number;
+  categoryId?: number;
 }

@@ -20,7 +20,9 @@ export class ProductService {
     if (!data.name) errors.push("Name is required");
     if (!data.price) errors.push("Price is required");
     if (!data.stock) errors.push("Stock is required");
-    if (!data.description) errors.push("Stock is description");
+    if (!data.description) errors.push("Stock is required");
+    if (!data.category_id || isNaN(parseInt(data.category_id ?? "")))
+      errors.push("Category ID is required");
 
     const price = parseFloat(data.price);
     if (isNaN(price) || price < 0) errors.push("Invalid price");
@@ -44,12 +46,18 @@ export class ProductService {
   }
 
   static async updateProduct(data: ProductData & { id: string }) {
-    const { name, price, stock, description, id } = data;
+    const { name, price, stock, description, id, categoryId } = data;
 
     if (data.price < 0) throw new Error("Price must be positive");
     if (data.stock < 0) throw new Error("Stock must be non-negative");
 
-    return await ProductModel.update(id, { name, price, stock, description });
+    return await ProductModel.update(id, {
+      name,
+      price,
+      stock,
+      description,
+      categoryId,
+    });
   }
 
   static async deleteProduct(id: string) {
