@@ -1,6 +1,6 @@
 import { Pool } from "pg";
 
-// import { seedProducts, seedCategories } from "./seed.js";
+import { seedDataBase } from "./seed.js";
 
 const pool = new Pool({
   user: process.env.DB_USER,
@@ -102,9 +102,15 @@ async function initDB() {
     `);
     console.log("DB initialized");
 
-    // seed more products
-    // seedCategories(18);
-    // seedProducts(25);
+    const catogoriesResult = await pool.query(
+      "SELECT COUNT(id) from categories"
+    );
+
+    const categoriesCount = catogoriesResult.rows[0]?.count;
+
+    if (parseInt(categoriesCount) === 0) {
+      seedDataBase({ productsLimit: 250 });
+    }
   } catch (err) {
     console.error("DB init error:", err);
   }
