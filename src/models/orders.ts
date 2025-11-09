@@ -81,31 +81,68 @@ export class OrderModel {
     }
   }
   /**
-   * Get a single order by ID
+   * Get a single order by ID with all order items
+   * Uses a single query with aggregation to fetch order and items together
    */
-  static async findById(id: string): Promise<Order> {
+  static async findById(id: string): Promise<Order | null> {
     const query = `
       SELECT
-        orders.*,
+        orders.id,
+        orders.user_id,
+        orders.status,
+        orders.subtotal,
+        orders.tax,
+        orders.shipping,
+        orders.total,
+        orders.created_at,
+        orders.updated_at,
         json_build_object(
           'id', users.id,
           'name', users.name,
           'email', users.email
         ) as user,
-        json_build_object(
-          'id', products.id,
-          'name', products.name,
-          'price', products.price
-        ) as product
+        COALESCE(
+          json_agg(
+            json_build_object(
+              'id', order_items.id,
+              'order_id', order_items.order_id,
+              'product_id', order_items.product_id,
+              'quantity', order_items.quantity,
+              'price', order_items.price,
+              'subtotal', order_items.subtotal,
+              'name', products.name,
+              'description', products.description
+            )
+          ) FILTER (WHERE order_items.id IS NOT NULL),
+          '[]'::json
+        ) as items
       FROM orders 
-      INNER JOIN users ON orders.user_id = users.id 
-      INNER JOIN products ON orders.product_id = products.id 
-      WHERE orders.id=$1
+      INNER JOIN users ON orders.user_id = users.id
+      LEFT JOIN order_items ON order_items.order_id = orders.id
+      LEFT JOIN products ON order_items.product_id = products.id
+      WHERE orders.id = $1
+      GROUP BY 
+        orders.id,
+        orders.user_id,
+        orders.status,
+        orders.subtotal,
+        orders.tax,
+        orders.shipping,
+        orders.total,
+        orders.created_at,
+        orders.updated_at,
+        users.id,
+        users.name,
+        users.email
     `;
 
     const result = await pool.query(query, [id]);
 
-    return result.rows[0] || null;
+    if (!result.rows[0]) {
+      return null;
+    }
+
+    return result.rows[0];
   }
   /**
    * Create a new order
