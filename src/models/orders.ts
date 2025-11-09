@@ -9,7 +9,7 @@ export class OrderModel {
   static async findAll(
     options: OrderFilterOptions
   ): Promise<PaginatedResponse<Order>> {
-    const { page, limit, sort, order, userId, productId, minTotal, maxTotal } =
+    const { page, limit, sort, order, userId, minTotal, maxTotal } =
       options;
 
     const offset = limit * (page - 1);
@@ -26,17 +26,9 @@ export class OrderModel {
       params.push(userId);
     }
 
-    if (productId) {
-      whereClause += ` AND product_id=$${params.length + 1}`;
-
-      params.push(productId);
-    }
-
     const allowedSortColumns = [
       "id",
       "user_id",
-      "product_id",
-      "quantity",
       "total",
       "created_at",
     ];
@@ -46,8 +38,8 @@ export class OrderModel {
     const offsetParam = params.length + 2;
 
     try {
-      // get total
-      const countQuery = `SELECT COUNT(orders.id) as total FROM orders INNER JOIN users ON orders.user_id = users.id ${whereClause}`;
+      // Get total count (no need to JOIN users for count)
+      const countQuery = `SELECT COUNT(orders.id) as total FROM orders ${whereClause}`;
       const countResult = await pool.query(countQuery, params);
       const total = parseInt(countResult.rows[0].total);
 
@@ -55,23 +47,20 @@ export class OrderModel {
         SELECT 
           orders.id,
           orders.user_id,
-          orders.product_id,
-          orders.quantity,
+          orders.status,
+          orders.subtotal,
+          orders.tax,
+          orders.shipping,
           orders.total,
           orders.created_at,
+          orders.updated_at,
           json_build_object(
             'id', users.id,
             'name', users.name,
             'email', users.email
-          ) as user,
-          json_build_object(
-            'id', products.id,
-            'name', products.name,
-            'price', products.price
-          ) as product
+          ) as user
         FROM orders 
-        INNER JOIN users ON orders.user_id = users.id 
-        INNER JOIN products ON orders.product_id = products.id
+        INNER JOIN users ON orders.user_id = users.id
         ${whereClause} 
         ORDER BY orders.${sortColumn} ${order} 
         LIMIT $${limitParam} OFFSET $${offsetParam}
@@ -83,19 +72,8 @@ export class OrderModel {
         offset,
       ]);
 
-      const data = ordersResult.rows.map((row) => ({
-        id: row.id,
-        user_id: row.user_id,
-        product_id: row.product_id,
-        quantity: row.quantity,
-        total: row.total,
-        created_at: row.created_at,
-        user: row.user,
-        product: row.product,
-      }));
-
       return {
-        data: data,
+        data: ordersResult.rows,
         pagination: { page, limit, total, pages: Math.ceil(total / limit) },
       };
     } catch (err) {
