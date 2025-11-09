@@ -1,48 +1,81 @@
+import type { OrderItem } from './orderItems.js'
+
+/**
+ * database query params
+ */
 export interface OrderData {
   user_id: string;
-  product_id: string;
-  quantity: number;
+  subtotal: number;
+  tax: number;
+  shipping: number;
   total: number;
+  status?: string;
 }
 
+/**
+ * Request payload - what client sends when creating an order
+ * Note: tax and shipping are calculated server-side by default
+ * They're optional only for admin overrides or special cases
+ */
 export interface OrderBody {
   user_id: string;
-  product_id: string;
-  quantity: string;
+  items?: {
+    product_id: string;
+    quantity: string;
+  }[];
+  // OR cart_id?: string;  // Future: convert cart to order
+  // Optional overrides (typically only for admin):
+  tax?: string;        // Only if admin wants to override calculated tax
+  shipping?: string;   // Only if admin wants to override calculated shipping
 }
 
-export interface Order extends OrderBody {
+/**
+ * Response payload - what we return to client
+ * Note: items is optional because:
+ * - List views (GET /orders) don't need items (better performance)
+ * - Detail views (GET /orders/:id) include items
+ * This allows us to avoid expensive JOINs when not needed
+ */
+export interface Order {
   id: number;
+  user_id: string;
+  status: string;
+  subtotal: number;
+  tax: number;
+  shipping: number;
+  total: number;
+  created_at: string;
+  updated_at: string;
   user: {
     id: number;
     name: string;
     email: string;
   };
-  product: {
-    id: number;
-    name: string;
-    email: string;
-  };
+  items?: OrderItem[];  // Optional: included only when fetching order details
 }
 
+/**
+ * response query
+ */
 export type OrderQuery = {
   page?: string;
   limit?: string;
   sort?: string;
   order?: "asc" | "desc";
   user_id?: string;
-  product_id?: string;
   minTotal?: string;
   maxTotal?: string;
 };
 
+/**
+ * filter options for database query
+ */
 export interface OrderFilterOptions {
   page: number;
   limit: number;
   sort: string;
   order: "ASC" | "DESC";
   userId?: number;
-  productId?: number;
   minTotal: number;
   maxTotal: number;
 }
