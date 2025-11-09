@@ -146,20 +146,34 @@ export class OrderModel {
   }
   /**
    * Create a new order
+   * @param orderData - Order data to create
+   * @returns Created order
    */
   static async create(orderData: OrderData): Promise<Order> {
-    const { user_id, product_id, quantity, total } = orderData;
+    const { user_id, subtotal, tax, shipping, total, status } = orderData;
 
+    // Always include status (use default 'pending' if not provided)
+    // This is simpler than conditional queries
     const query = `
-    INSERT INTO orders (user_id, product_id, quantity, total) VALUES ($1, $2, $3, $4) RETURNING *
+      INSERT INTO orders (user_id, subtotal, tax, shipping, total, status)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING *
     `;
 
-    const result = await pool.query(query, [
+    const params = [
       user_id,
-      product_id,
-      quantity,
+      subtotal,
+      tax ?? 0,        // Use 0 if not provided (matches DB default)
+      shipping ?? 0,    // Use 0 if not provided (matches DB default)
       total,
-    ]);
+      status ?? "pending",  // Use 'pending' if not provided (matches DB default)
+    ];
+
+    const result = await pool.query(query, params);
+
+    if (!result.rows[0]) {
+      throw new Error("Failed to create order: no data returned");
+    }
 
     return result.rows[0];
   }
