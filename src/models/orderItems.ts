@@ -1,3 +1,5 @@
+import type { PoolClient } from "pg";
+
 import pool from "../db/index.js";
 
 // import types
@@ -24,16 +26,37 @@ export class OrderItemsModel {
   /**
    * Create a new order item
    * @param data - Order item data (order_id, product_id, quantity, price, subtotal)
+   * @client Optional database client for transactions
    * @returns Created order item
    */
-  static async create(data: {
-    order_id: number;
-    product_id: number;
-    quantity: number;
-    price: number;
-    subtotal: number;
-  }) {
-    // TODO: Implement INSERT query
+  static async create(
+    data: {
+      order_id: number;
+      product_id: number;
+      quantity: number;
+      price: number;
+      subtotal: number;
+    },
+    client?: PoolClient
+  ) {
+    const { order_id, product_id, quantity, price, subtotal } = data;
+
+    const queryClient = client || pool;
+
+    const query = `
+      INSERT INTO order_items (order_id, product_id, quantity, price, subtotal) VALUES ($1, $2, $3, $4, $5)
+      RETURNING *
+    `;
+
+    const params = [order_id, product_id, quantity, price, subtotal];
+
+    const result = await queryClient.query(query, params);
+
+    if (!result.rows) {
+      throw new Error("Failed to create order item: no data returned");
+    }
+
+    return result.rows[0];
   }
 
   /**
@@ -63,5 +86,3 @@ export class OrderItemsModel {
     // TODO: Implement DELETE query
   }
 }
-
-
