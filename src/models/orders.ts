@@ -178,36 +178,55 @@ export class OrderModel {
     return result.rows[0];
   }
   /**
-   * Update a order by ID
+   * Update an order by ID
+   * @param id - Order ID to update
+   * @param orderData - Order data to update
+   * @returns Updated order
    */
-  static async update(id: string, orderData: OrderData): Promise<Order> {
-    const { user_id, product_id, quantity, total } = orderData;
+  static async update(id: string, orderData: OrderData): Promise<Order | null> {
+    const { user_id, subtotal, tax, shipping, total, status } = orderData;
 
     const query = `
-        UPDATE orders SET user_id = $1, product_id = $2, quantity = $3, total = $4 WHERE id=$5 
-        RETURNING *
+      UPDATE orders 
+      SET 
+        user_id = $1,
+        subtotal = $2,
+        tax = $3,
+        shipping = $4,
+        total = $5,
+        status = $6,
+        updated_at = NOW()
+      WHERE id = $7
+      RETURNING *
     `;
 
-    const result = await pool.query(query, [
+    const params = [
       user_id,
-      product_id,
-      quantity,
+      subtotal,
+      tax ?? 0,
+      shipping ?? 0,
       total,
+      status ?? "pending",
       id,
-    ]);
+    ];
+
+    const result = await pool.query(query, params);
+
+    if (!result.rows[0]) {
+      return null; // Order not found
+    }
 
     return result.rows[0];
   }
   /**
-   * Delete a order by ID
+   * Delete an order by ID
+   * Note: order_items will be automatically deleted due to ON DELETE CASCADE
+   * @param id - Order ID to delete
+   * @returns true if deleted, false if not found
    */
-  static async delete(id: string) {
-    const product = await pool.query("SELECT id FROM orders WHERE id=$1", [id]);
+  static async delete(id: string): Promise<boolean> {
+    const result = await pool.query("DELETE FROM orders WHERE id = $1", [id]);
 
-    if (!product) {
-      throw new Error("delete order: order not found");
-    }
-
-    await pool.query("DELETE FROM orders WHERE id=$1", [id]);
+    return (result.rowCount ?? 0) > 0;
   }
 }
