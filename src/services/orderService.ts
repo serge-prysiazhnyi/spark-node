@@ -1,6 +1,7 @@
 import { OrderModel } from "../models/orders.js";
 import { ProductService } from "./productService.js";
 import type { OrderBody, OrderFilterOptions } from "../types/orders.js";
+import type { OrderItemBody } from '../types/orderItems.js';
 
 export class OrderService {
   static async getAllOrders(options: OrderFilterOptions) {
@@ -11,21 +12,61 @@ export class OrderService {
     return await OrderModel.findById(id);
   }
 
+  /**
+   * Validate order input from request
+   * This validates the structure and basic business rules
+   * @param data - Order body from request
+   * @returns Validation result with errors
+   */
   static validateOrderInput(data: OrderBody) {
     const errors: string[] = [];
 
-    if (!data.product_id) errors.push("Product ID is required");
-    if (!data.user_id) errors.push("User ID is required");
-    if (!data.quantity) errors.push("Quantity is required");
+    // Required: user_id
+    if (!data.user_id) {
+      errors.push("User ID is required");
+    }
 
-    const quantity = parseInt(data.quantity);
+    // Must have either items OR cart_id
+    if (!data.items && !data.cart_id) {
+      errors.push("Either items array or cart_id is required");
+    }
 
-    if (isNaN(quantity) || quantity < 0) errors.push("Invalid quantity");
+    // If items provided, validate structure
+    if (data.items) {
+      if (!Array.isArray(data.items) || data.items.length === 0) {
+        errors.push("Items must be a non-empty array");
+      } else {
+        // Validate each item structure (detailed validation in validateOrderItems)
+        data.items.forEach((item, index) => {
+          if (!item.product_id) {
+            errors.push(`Item ${index + 1}: Product ID is required`);
+          }
+          if (!item.quantity) {
+            errors.push(`Item ${index + 1}: Quantity is required`);
+          }
+        });
+      }
+    }
+
+    // Validate tax override (if provided)
+    if (data.tax !== undefined) {
+      const taxNum = parseFloat(data.tax);
+      if (isNaN(taxNum) || taxNum < 0) {
+        errors.push("Tax must be a non-negative number");
+      }
+    }
+
+    // Validate shipping override (if provided)
+    if (data.shipping !== undefined) {
+      const shippingNum = parseFloat(data.shipping);
+      if (isNaN(shippingNum) || shippingNum < 0) {
+        errors.push("Shipping must be a non-negative number");
+      }
+    }
 
     return {
       isValid: errors.length === 0,
       errors,
-      data: { product_id: data.product_id, user_id: data.user_id, quantity },
     };
   }
 
@@ -89,5 +130,49 @@ export class OrderService {
     }
 
     await OrderModel.delete(id);
+  }
+
+  private static async createOrderItems () {}
+ 
+  /**
+   * Validate order items with business logic
+   * This validates items structure, quantities, and business rules
+   * @param items - Array of order items from request
+   * @returns Validation result with errors
+   */
+  static validateOrderItems(
+    items: Array<OrderItemBody>
+  ): { isValid: boolean; errors: string[] } {
+    const errors: string[] = [];
+
+    if (!Array.isArray(items) || items.length === 0) {
+      errors.push("Items must be a non-empty array");
+      return { isValid: false, errors };
+    }
+
+    // Validate each item
+    items.forEach((item, index) => {
+      const itemNum = index + 1;
+
+      // Validate product_id
+      if (!item.product_id || typeof item.product_id !== "string") {
+        errors.push(`Item ${itemNum}: Product ID is required and must be a string`);
+      }
+
+      // Validate quantity
+      if (!item.quantity) {
+        errors.push(`Item ${itemNum}: Quantity is required`);
+      } else {
+        const quantity = parseInt(item.quantity);
+        if (isNaN(quantity) || quantity <= 0) {
+          errors.push(`Item ${itemNum}: Quantity must be a positive number`);
+        }
+      }
+    });
+
+    return {
+      isValid: errors.length === 0,
+      errors,
+    };
   }
 }

@@ -23,6 +23,7 @@ export interface OrderBody {
     product_id: string;
     quantity: string;
   }[];
+  cart_id?: string;
   // OR cart_id?: string;  // Future: convert cart to order
   // Optional overrides (typically only for admin):
   tax?: string;        // Only if admin wants to override calculated tax
