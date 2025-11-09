@@ -1,3 +1,5 @@
+import type { PoolClient } from "pg";
+
 import pool from "../db/index.js";
 import type { OrderData, Order, OrderFilterOptions } from "../types/orders.js";
 
@@ -9,8 +11,7 @@ export class OrderModel {
   static async findAll(
     options: OrderFilterOptions
   ): Promise<PaginatedResponse<Order>> {
-    const { page, limit, sort, order, userId, minTotal, maxTotal } =
-      options;
+    const { page, limit, sort, order, userId, minTotal, maxTotal } = options;
 
     const offset = limit * (page - 1);
 
@@ -26,12 +27,7 @@ export class OrderModel {
       params.push(userId);
     }
 
-    const allowedSortColumns = [
-      "id",
-      "user_id",
-      "total",
-      "created_at",
-    ];
+    const allowedSortColumns = ["id", "user_id", "total", "created_at"];
     const sortColumn = allowedSortColumns.includes(sort) ? sort : "id";
 
     const limitParam = params.length + 1;
@@ -147,10 +143,17 @@ export class OrderModel {
   /**
    * Create a new order
    * @param orderData - Order data to create
+   * @param client - Optional database client for transactions
    * @returns Created order
    */
-  static async create(orderData: OrderData): Promise<Order> {
+  static async create(
+    orderData: OrderData,
+    client?: PoolClient
+  ): Promise<Order> {
     const { user_id, subtotal, tax, shipping, total, status } = orderData;
+
+    // Use provided client for transactions, or fall back to pool
+    const queryPool = client || pool;
 
     // Always include status (use default 'pending' if not provided)
     // This is simpler than conditional queries
@@ -163,13 +166,13 @@ export class OrderModel {
     const params = [
       user_id,
       subtotal,
-      tax ?? 0,        // Use 0 if not provided (matches DB default)
-      shipping ?? 0,    // Use 0 if not provided (matches DB default)
+      tax ?? 0, // Use 0 if not provided (matches DB default)
+      shipping ?? 0, // Use 0 if not provided (matches DB default)
       total,
-      status ?? "pending",  // Use 'pending' if not provided (matches DB default)
+      status ?? "pending", // Use 'pending' if not provided (matches DB default)
     ];
 
-    const result = await pool.query(query, params);
+    const result = await queryPool.query(query, params);
 
     if (!result.rows[0]) {
       throw new Error("Failed to create order: no data returned");
