@@ -1,7 +1,9 @@
+import type { PoolClient } from "pg";
+
 import { OrderModel } from "../models/orders.js";
 import { ProductService } from "./productService.js";
 import type { OrderBody, OrderFilterOptions } from "../types/orders.js";
-import type { OrderItemBody } from '../types/orderItems.js';
+import type { OrderItemBody, OrderItemData } from "../types/orderItems.js";
 
 export class OrderService {
   static async getAllOrders(options: OrderFilterOptions) {
@@ -70,6 +72,46 @@ export class OrderService {
     };
   }
 
+  /**
+   * Calculate subtotal from order items
+   * Fetches products and calculates prices
+   * @param items - Array of order items
+   * @returns Object with items data and subtotal
+   */
+  private static async calculateSubtotal(
+    items: OrderItemBody[]
+  ): Promise<{ items: OrderItemData[]; subtotal: number }> {
+    let subtotal = 0;
+    let orderItems: OrderItemData[] = [];
+
+    for (const item of items) {
+      const product = await ProductService.getProductById(item.product_id);
+
+      if (!product) {
+        throw new Error(`Product with ID ${item.product_id} not found`);
+      }
+
+      const quantity = parseInt(item.quantity);
+      const price = parseFloat(product.price);
+      const itemSubtotal = quantity * price;
+
+      orderItems.push({
+        order_id: 0,
+        product_id: parseInt(item.product_id),
+        quantity: quantity,
+        price: price,
+        subtotal: itemSubtotal,
+      });
+
+      subtotal += itemSubtotal;
+    }
+
+    return {
+      items: orderItems,
+      subtotal: Number(subtotal.toFixed(2)),
+    };
+  }
+
   static async createNewOrder(data: OrderBody) {
     const quantity = parseInt(data.quantity);
 
@@ -132,17 +174,18 @@ export class OrderService {
     await OrderModel.delete(id);
   }
 
-  private static async createOrderItems () {}
- 
+  private static async createOrderItems() {}
+
   /**
    * Validate order items with business logic
    * This validates items structure, quantities, and business rules
    * @param items - Array of order items from request
    * @returns Validation result with errors
    */
-  static validateOrderItems(
-    items: Array<OrderItemBody>
-  ): { isValid: boolean; errors: string[] } {
+  static validateOrderItems(items: Array<OrderItemBody>): {
+    isValid: boolean;
+    errors: string[];
+  } {
     const errors: string[] = [];
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -156,7 +199,9 @@ export class OrderService {
 
       // Validate product_id
       if (!item.product_id || typeof item.product_id !== "string") {
-        errors.push(`Item ${itemNum}: Product ID is required and must be a string`);
+        errors.push(
+          `Item ${itemNum}: Product ID is required and must be a string`
+        );
       }
 
       // Validate quantity
