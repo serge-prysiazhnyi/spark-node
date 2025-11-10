@@ -4,6 +4,7 @@ import { OrderModel } from "../models/orders.js";
 import { ProductService } from "./productService.js";
 import type { OrderBody, OrderFilterOptions } from "../types/orders.js";
 import type { OrderItemBody, OrderItemData } from "../types/orderItems.js";
+import { OrderItemsModel } from "../models/orderItems.js";
 
 export class OrderService {
   static async getAllOrders(options: OrderFilterOptions) {
@@ -112,6 +113,102 @@ export class OrderService {
     };
   }
 
+  /**
+   * Calculate tax amount
+   * @param subtotal - Order subtotal
+   * @param taxRate - Tax rate (default 0.1 = 10%)
+   * @returns Tax amount
+   */
+  private static calculateTax(subtotal: number, taxRate: number = 0.1) {
+    return Number((subtotal * taxRate).toFixed(2));
+  }
+
+  /**
+   * Calculate shipping cost
+   * @param subtotal - Order subtotal
+   * @param shippingRate - Optional shipping rate override
+   * @returns Shipping amount
+   */
+  private static calculateShipping(subtotal: number, shippingRate?: number) {
+    if (shippingRate !== undefined) {
+      return Number(shippingRate.toFixed(2));
+    }
+
+    // Default logic: free shipping over $50, otherwise $5.99
+    if (subtotal >= 50) {
+      return 0;
+    }
+    return 5.99;
+  }
+
+  /**
+   * Validate stock availability for all items
+   * @param items - Array of order items
+   * @throws Error if any product is out of stock
+   */
+  private static async validateStock(items: OrderItemBody[]) {
+    for (const item of items) {
+      const product = await ProductService.getProductById(item.product_id);
+
+      if (!product) {
+        throw new Error(`Product with ID ${item.product_id} not found`);
+      }
+
+      const quantity = parseInt(item.quantity);
+      const stock =
+        typeof product.stock === "number"
+          ? product.stock
+          : parseInt(String(product.stock));
+
+      if (stock < quantity) {
+        throw new Error(
+          `Insufficient stock for product "${product.name}". Available: ${stock}, Requested: ${quantity}`
+        );
+      }
+    }
+  }
+
+  /**
+   * Create order items in database
+   * @param items - Array of order item data
+   * @param orderId - Order ID
+   * @param client - Database client for transaction
+   */
+  private static async createOrderItems(
+    items: OrderItemData[],
+    orderId: number,
+    client: PoolClient
+  ) {
+    for (const item of items) {
+      await OrderItemsModel.create(
+        {
+          ...item,
+          order_id: orderId,
+        },
+        client
+      );
+    }
+  }
+
+  /**
+   * Update product stock after order creation
+   * @param items - Array of order items
+   * @param client - Database client for transaction
+   */
+  private static async updateProductStock(
+    items: { product_id: number; quantity: number }[],
+    client: PoolClient
+  ) {
+    for (const item of items) {
+      await client.query(
+        `
+          UPDATE products SET stock = stock - $1 WHERE is = $2
+        `,
+        [item.quantity, item.product_id]
+      );
+    }
+  }
+
   static async createNewOrder(data: OrderBody) {
     const quantity = parseInt(data.quantity);
 
@@ -173,8 +270,6 @@ export class OrderService {
 
     await OrderModel.delete(id);
   }
-
-  private static async createOrderItems() {}
 
   /**
    * Validate order items with business logic
