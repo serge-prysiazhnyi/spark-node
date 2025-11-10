@@ -1,6 +1,11 @@
 import type { Request, Response } from "express";
 
-import type { Order, OrderBody, OrderQuery } from "../../types/orders.js";
+import type {
+  Order,
+  OrderBody,
+  OrderQuery,
+  OrderUpdateBody,
+} from "../../types/orders.js";
 
 import { OrderService } from "../../services/orderService.js";
 
@@ -46,12 +51,13 @@ export const createNewOrder = async (
   req: Request<{}, {}, OrderBody>,
   res: Response<Order | { message: string }>
 ) => {
-  const { user_id, product_id, quantity } = req.body;
+  const { user_id, items, tax, shipping } = req.body;
 
   const validationResult = OrderService.validateOrderInput({
     user_id,
-    product_id,
-    quantity,
+    items,
+    tax,
+    shipping,
   });
 
   if (!validationResult.isValid) {
@@ -59,15 +65,22 @@ export const createNewOrder = async (
       console.error(err);
     });
 
-    return res.status(404).json({ message: "Invalid order data" });
+    return res.status(400).json({
+      message: "Invalid order data",
+    });
   }
 
   try {
     const result = await OrderService.createNewOrder({
       user_id,
-      product_id,
-      quantity,
+      items,
+      tax,
+      shipping,
     });
+
+    if (!result) {
+      return res.status(404).json({ message: "Error while creating an order" });
+    }
 
     res.status(201).json(result);
   } catch (err) {
@@ -76,32 +89,34 @@ export const createNewOrder = async (
 };
 
 export const updateOrderById = async (
-  req: Request<{ id: string }, {}, OrderBody>,
+  req: Request<{ id: string }, {}, OrderUpdateBody>,
   res: Response<Order | { message: string }>
 ) => {
   const id = req.params.id;
-  const { user_id, product_id, quantity } = req.body;
+  const { status, tax, shipping } = req.body;
 
-  const validationResult = OrderService.validateOrderInput({
-    user_id,
-    product_id,
-    quantity,
+  const validationResult = OrderService.validateOrderUpdateInput({
+    status,
+    tax,
+    shipping,
   });
 
   if (!validationResult.isValid) {
-    validationResult.errors.forEach((err) => {
-      console.error(err);
+    return res.status(400).json({
+      message: "Invalid order data",
     });
-
-    return res.status(404).json({ message: "Invalid order data" });
   }
 
   try {
     const result = await OrderService.updateOrder(id, {
-      user_id,
-      product_id,
-      quantity,
+      status,
+      tax,
+      shipping,
     });
+
+    if (!result) {
+      return res.status(404).json({ message: "Order not found" });
+    }
 
     res.json(result);
   } catch (err) {

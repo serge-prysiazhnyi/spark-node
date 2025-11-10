@@ -19,15 +19,17 @@ export interface OrderData {
  */
 export interface OrderBody {
   user_id: string;
-  items?: {
-    product_id: string;
-    quantity: string;
-  }[];
-  cart_id?: string;
+  items?:
+    | {
+        product_id: string;
+        quantity: string;
+      }[]
+    | undefined;
+  cart_id?: string | undefined;
   // OR cart_id?: string;  // Future: convert cart to order
   // Optional overrides (typically only for admin):
-  tax?: string; // Only if admin wants to override calculated tax
-  shipping?: string; // Only if admin wants to override calculated shipping
+  tax?: string | undefined; // Only if admin wants to override calculated tax
+  shipping?: string | undefined; // Only if admin wants to override calculated shipping
 }
 
 /**
@@ -36,9 +38,9 @@ export interface OrderBody {
  * Note: Orders are typically immutable - only status updates are common
  */
 export interface OrderUpdateBody {
-  status?: string; // Most common: pending → processing → shipped → delivered
-  tax?: string; // Admin override for corrections
-  shipping?: string; // Admin override for corrections
+  status?: string | undefined; // Most common: pending → processing → shipped → delivered
+  tax?: string | undefined; // Admin override for corrections
+  shipping?: string | undefined; // Admin override for corrections
   // Note: subtotal, total, items should NOT be updated directly
   // They should be recalculated if items change (which is rare)
 }
