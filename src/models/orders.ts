@@ -181,39 +181,75 @@ export class OrderModel {
     return result.rows[0];
   }
   /**
-   * Update an order by ID
+   * Update an order by ID (partial update)
+   * Only updates fields that are provided
    * @param id - Order ID to update
-   * @param orderData - Order data to update
-   * @returns Updated order
+   * @param updates - Partial order data to update
+   * @param client - Optional database client for transactions
+   * @returns Updated order or null if not found
    */
-  static async update(id: string, orderData: OrderData): Promise<Order | null> {
-    const { user_id, subtotal, tax, shipping, total, status } = orderData;
+  static async update(
+    id: string,
+    updates: Partial<OrderData>,
+    client?: PoolClient
+  ): Promise<Order | null> {
+    const queryClient = client || pool;
+
+    // Build dynamic UPDATE query based on provided fields
+    const setClauses: string[] = [];
+    const params: (string | number)[] = [];
+    let paramIndex = 1;
+
+    if (updates.status !== undefined) {
+      setClauses.push(`status = $${paramIndex}`);
+      params.push(updates.status);
+      paramIndex++;
+    }
+
+    if (updates.tax !== undefined) {
+      setClauses.push(`tax = $${paramIndex}`);
+      params.push(updates.tax);
+      paramIndex++;
+    }
+
+    if (updates.shipping !== undefined) {
+      setClauses.push(`shipping = $${paramIndex}`);
+      params.push(updates.shipping);
+      paramIndex++;
+    }
+
+    if (updates.subtotal !== undefined) {
+      setClauses.push(`subtotal = $${paramIndex}`);
+      params.push(updates.subtotal);
+      paramIndex++;
+    }
+
+    if (updates.total !== undefined) {
+      setClauses.push(`total = $${paramIndex}`);
+      params.push(updates.total);
+      paramIndex++;
+    }
+
+    // If no fields to update, return existing order
+    if (setClauses.length === 0) {
+      return await this.findById(id);
+    }
+
+    // Always update updated_at timestamp
+    setClauses.push(`updated_at = NOW()`);
+
+    // Add WHERE clause
+    const whereClause = `WHERE id = $${paramIndex}`;
+    params.push(id);
 
     const query = `
       UPDATE orders 
-      SET 
-        user_id = $1,
-        subtotal = $2,
-        tax = $3,
-        shipping = $4,
-        total = $5,
-        status = $6,
-        updated_at = NOW()
-      WHERE id = $7
+      SET ${setClauses.join(", ")}
+      ${whereClause}
       RETURNING *
     `;
 
-    const params = [
-      user_id,
-      subtotal,
-      tax ?? 0,
-      shipping ?? 0,
-      total,
-      status ?? "pending",
-      id,
-    ];
-
-    const result = await pool.query(query, params);
+    const result = await queryClient.query(query, params);
 
     if (!result.rows[0]) {
       return null; // Order not found

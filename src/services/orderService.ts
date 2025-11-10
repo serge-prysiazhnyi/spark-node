@@ -6,6 +6,8 @@ import type {
   OrderBody,
   OrderFilterOptions,
   OrderData,
+  OrderUpdateBody,
+  Order,
 } from "../types/orders.js";
 import type { OrderItemBody, OrderItemData } from "../types/orderItems.js";
 import { OrderItemsModel } from "../models/orderItems.js";
@@ -313,31 +315,115 @@ export class OrderService {
     }
   }
 
-  static async updateOrder(id: string, data: OrderBody) {
-    const quantity = parseInt(data.quantity);
+  /**
+   * Validate order update input
+   * @param data - Order update body from request
+   * @returns Validation result with errors
+   */
+  static validateOrderUpdateInput(data: OrderUpdateBody): {
+    isValid: boolean;
+    errors: string[];
+  } {
+    const errors: string[] = [];
 
-    if (quantity < 0) throw new Error("Price must be positive");
+    if (data.status !== undefined) {
+      // ToDo move this to constants, maybe convert to enum
+      const allowedStatuses = [
+        "pending",
+        "processing",
+        "shipped",
+        "delivered",
+        "cancelled",
+      ];
 
-    const checkOrderExistence = await OrderModel.findById(id);
-
-    if (!checkOrderExistence) {
-      throw new Error("Update order service: order not found");
+      if (allowedStatuses.includes(data.status)) {
+        errors.push(`Status must be one of: ${allowedStatuses.join(", ")}`);
+      }
     }
 
-    const product = await ProductService.getProductById(data.product_id);
-
-    if (!product) {
-      throw new Error("Update order service: product not found");
+    // Validate tax override if provided
+    if (data.tax !== undefined) {
+      const taxNum = parseFloat(data.tax);
+      if (isNaN(taxNum) || taxNum < 0) {
+        errors.push("Tax must be a non-negative number");
+      }
     }
 
-    const total = quantity * parseFloat(product.price);
+    // Validate shipping override if provided
+    if (data.shipping !== undefined) {
+      const shippingNum = parseFloat(data.shipping);
+      if (isNaN(shippingNum) || shippingNum < 0) {
+        errors.push("Shipping must be a non-negative number");
+      }
+    }
 
-    const result = await OrderModel.update(id, {
-      product_id: data.product_id,
-      user_id: data.user_id,
-      total,
-      quantity,
-    });
+    // Check if at least one field is provided
+    if (
+      data.status === undefined &&
+      data.tax === undefined &&
+      data.shipping === undefined
+    ) {
+      errors.push("At least one field must be provided for update");
+    }
+
+    return {
+      isValid: errors.length === 0,
+      errors,
+    };
+  }
+
+  /**
+   * Update an order (partial update)
+   * Note: Orders are typically immutable - only status updates are common
+   * @param id - Order ID to update
+   * @param data - Partial order data to update
+   * @returns Updated order
+   */
+  static async updateOrder(
+    id: string,
+    data: OrderUpdateBody
+  ): Promise<Order | null> {
+    // Step 1: Validate input
+    const validation = this.validateOrderUpdateInput(data);
+    if (!validation.isValid) {
+      throw new Error(`Validation failed: ${validation.errors.join(", ")}`);
+    }
+
+    // Step 2: Check if order exists
+    const existingOrder = await OrderModel.findById(id);
+    if (!existingOrder) {
+      throw new Error("Order not found");
+    }
+
+    // Step 3: Build update data
+    const updateData: Partial<OrderData> = {};
+
+    if (data.status !== undefined) {
+      updateData.status = data.status;
+    }
+
+    if (data.tax !== undefined) {
+      const tax = parseFloat(data.tax);
+      updateData.tax = tax;
+
+      // Recalculate total if tax changed
+      const subtotal = existingOrder.subtotal;
+      const shipping = updateData.shipping ?? existingOrder.shipping;
+      updateData.total = Number((subtotal + tax + shipping).toFixed(2));
+    }
+
+    if (data.shipping !== undefined) {
+      const shipping = parseFloat(data.shipping);
+      updateData.shipping = shipping;
+
+      // Recalculate total if shipping changed
+      const subtotal = existingOrder.subtotal;
+      const tax = updateData.tax ?? existingOrder.tax;
+      updateData.total = Number((subtotal + tax + shipping).toFixed(2));
+    }
+
+    // Step 4: Update order
+    const result = await OrderModel.update(id, updateData);
 
     return result;
   }

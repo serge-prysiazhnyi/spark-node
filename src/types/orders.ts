@@ -1,4 +1,4 @@
-import type { OrderItem } from './orderItems.js'
+import type { OrderItem } from "./orderItems.js";
 
 /**
  * database query params
@@ -26,8 +26,21 @@ export interface OrderBody {
   cart_id?: string;
   // OR cart_id?: string;  // Future: convert cart to order
   // Optional overrides (typically only for admin):
-  tax?: string;        // Only if admin wants to override calculated tax
-  shipping?: string;   // Only if admin wants to override calculated shipping
+  tax?: string; // Only if admin wants to override calculated tax
+  shipping?: string; // Only if admin wants to override calculated shipping
+}
+
+/**
+ * Update payload - what client sends when updating an order
+ * All fields are optional (partial update)
+ * Note: Orders are typically immutable - only status updates are common
+ */
+export interface OrderUpdateBody {
+  status?: string; // Most common: pending → processing → shipped → delivered
+  tax?: string; // Admin override for corrections
+  shipping?: string; // Admin override for corrections
+  // Note: subtotal, total, items should NOT be updated directly
+  // They should be recalculated if items change (which is rare)
 }
 
 /**
@@ -52,7 +65,7 @@ export interface Order {
     name: string;
     email: string;
   };
-  items?: OrderItem[];  // Optional: included only when fetching order details
+  items?: OrderItem[]; // Optional: included only when fetching order details
 }
 
 /**
