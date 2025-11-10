@@ -2,9 +2,14 @@ import type { PoolClient } from "pg";
 
 import { OrderModel } from "../models/orders.js";
 import { ProductService } from "./productService.js";
-import type { OrderBody, OrderFilterOptions } from "../types/orders.js";
+import type {
+  OrderBody,
+  OrderFilterOptions,
+  OrderData,
+} from "../types/orders.js";
 import type { OrderItemBody, OrderItemData } from "../types/orderItems.js";
 import { OrderItemsModel } from "../models/orderItems.js";
+import pool from "../db/index.js";
 
 export class OrderService {
   static async getAllOrders(options: OrderFilterOptions) {
@@ -209,27 +214,103 @@ export class OrderService {
     }
   }
 
+  /**
+   * Create a new order with items
+   * @param data - Order body from request
+   * @returns Created order with items
+   */
   static async createNewOrder(data: OrderBody) {
-    const quantity = parseInt(data.quantity);
-
-    if (quantity < 0) throw new Error("Price must be positive");
-
-    const product = await ProductService.getProductById(data.product_id);
-
-    if (!product) {
-      throw new Error("Update order service: product not found");
+    // Step 1: Validate input structure
+    const validation = this.validateOrderInput(data);
+    if (!validation.isValid) {
+      throw new Error(`Validation failed: ${validation.errors.join(", ")}`);
     }
 
-    const total = quantity * parseFloat(product.price);
+    // Step 2: Get items (from request or cart - cart TODO for future)
+    if (!data.items) {
+      // TODO: Implement cart-to-items conversion when cart service is ready
+      throw new Error(
+        "Items are required. Cart conversion not yet implemented."
+      );
+    }
 
-    const result = await OrderModel.create({
-      quantity,
-      user_id: data.user_id,
-      product_id: data.product_id,
-      total,
-    });
+    // Step 3: Validate items structure
+    const itemsValidation = this.validateOrderItems(data.items);
+    if (!itemsValidation.isValid) {
+      throw new Error(
+        `Items validation failed: ${itemsValidation.errors.join(", ")}`
+      );
+    }
 
-    return result;
+    // Step 4: Validate stock availability
+    await this.validateStock(data.items);
+
+    // Step 5: Calculate subtotal from items
+    const { items: orderItemsData, subtotal } = await this.calculateSubtotal(
+      data.items
+    );
+
+    // Step 6: Calculate tax and shipping
+    const tax =
+      data.tax !== undefined
+        ? parseFloat(data.tax)
+        : this.calculateTax(subtotal);
+
+    const shipping =
+      data.shipping !== undefined
+        ? parseFloat(data.shipping)
+        : this.calculateShipping(subtotal);
+
+    // Step 7: Calculate total
+    const total = Number((subtotal + tax + shipping).toFixed(2));
+
+    // Step 8: Create order and items in a transaction
+    const client = await pool.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      // Create order
+      const orderData: OrderData = {
+        user_id: data.user_id,
+        subtotal,
+        tax,
+        shipping,
+        total,
+        status: "pending",
+      };
+
+      const order = await OrderModel.create(orderData, client);
+
+      // Create order items
+      await this.createOrderItems(orderItemsData, order.id, client);
+
+      // Update product stock
+      await this.updateProductStock(
+        orderItemsData.map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity,
+        })),
+        client
+      );
+
+      // TODO: Clear cart if order was created from cart
+      // if (data.cart_id) {
+      //   await CartService.clearCart(data.cart_id, client);
+      // }
+
+      await client.query("COMMIT");
+
+      // Fetch complete order with items
+      const completeOrder = await OrderModel.findById(order.id.toString());
+
+      return completeOrder;
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
+    }
   }
 
   static async updateOrder(id: string, data: OrderBody) {
