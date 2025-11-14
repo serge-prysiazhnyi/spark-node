@@ -8,6 +8,7 @@ import { getRandomNumber } from "../utils/getRandomNum/getRandomNum.js";
 
 const SALT_ROUNDS = 10;
 const USERS_LIMIT = 20;
+const ORDERS_LIMIT = 10;
 
 const departmentsArray: string[] = [
   "Movies",
@@ -95,7 +96,7 @@ export const seedUsers = async (usersLimit: number) => {
     const defaultPassword = "password123";
     const defaultPasswordHash = await bcrypt.hash(defaultPassword, SALT_ROUNDS);
 
-    for (let i = 0; i <= usersLimit; i++) {
+    for (let i = 1; i <= usersLimit; i++) {
       const name = faker.person.fullName();
       const email = faker.internet.email();
 
@@ -118,14 +119,81 @@ export const seedUsers = async (usersLimit: number) => {
   }
 };
 
+export const seedOrders = async (
+  ordersLimit: number,
+  productsLimit: number,
+  usersLimit: number
+) => {
+  const client = await pool.connect();
+
+  try {
+    for (let orderIndex = 1; orderIndex <= ordersLimit; orderIndex++) {
+      const itemsNumber = getRandomNumber({ min: 1, max: 10 });
+      let orderSubtotal = 0;
+
+      // First, create the order and get its ID
+      const userId = getRandomNumber({ min: 1, max: usersLimit });
+      const orderResult = await client.query(
+        "INSERT INTO orders (user_id, subtotal, total) VALUES ($1, $2, $3) RETURNING id",
+        [userId, 0, 0] // We'll update these after calculating items
+      );
+
+      const orderId = orderResult.rows[0].id;
+
+      // Now create order items for this order
+      for (let orderItemIndex = 1; orderItemIndex <= itemsNumber; orderItemIndex++) {
+        const productId = getRandomNumber({ min: 1, max: productsLimit });
+        const priceResult = await client.query(
+          "SELECT price FROM products WHERE id = $1",
+          [productId]
+        );
+
+        // Check if product exists
+        if (!priceResult.rows[0]) {
+          console.warn(`Product with id ${productId} not found, skipping...`);
+          continue;
+        }
+
+        const price = parseFloat(priceResult.rows[0].price);
+        const quantity = getRandomNumber({ min: 1, max: 20 });
+        const subtotal = price * quantity;
+
+        await client.query(
+          "INSERT INTO order_items (order_id, product_id, quantity, price, subtotal) VALUES ($1, $2, $3, $4, $5)",
+          [orderId, productId, quantity, price, subtotal]
+        );
+
+        orderSubtotal += subtotal;
+      }
+
+      // Update the order with the calculated totals
+      await client.query(
+        "UPDATE orders SET subtotal = $1, total = $2 WHERE id = $3",
+        [orderSubtotal, orderSubtotal, orderId]
+      );
+
+      if (orderIndex % 5 === 0) console.log(`✓ Seeded ${orderIndex} orders...`);
+    }
+
+    console.log(`✓ Completed! ${ordersLimit} orders seeded!`);
+  } catch (err) {
+    console.error("Error seeding orders:", err);
+  } finally {
+    client.release();
+  }
+};
+
 export const seedDataBase = async ({
   productsLimit,
   usersLimit = USERS_LIMIT,
+  ordersLimit = ORDERS_LIMIT,
 }: {
   productsLimit: number;
   usersLimit?: number;
+  ordersLimit?: number;
 }) => {
   await seedCategories();
   await seedUsers(usersLimit);
   await seedProducts(productsLimit);
+  await seedOrders(ordersLimit, productsLimit, usersLimit);
 };
