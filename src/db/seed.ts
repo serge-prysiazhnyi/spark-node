@@ -4,7 +4,10 @@ import bcrypt from "bcrypt";
 
 import pool from "./index.js";
 
+import { getRandomNumber } from "../utils/getRandomNum/getRandomNum.js";
+
 const SALT_ROUNDS = 10;
+const USERS_LIMIT = 20;
 
 const departmentsArray: string[] = [
   "Movies",
@@ -42,7 +45,10 @@ export const seedProducts = async (limit: number) => {
         faker.commerce.price({ min: 10, max: 200, dec: 2 })
       );
       const stock = Math.floor(Math.random() * 500 + 50);
-      const categoryId = Math.floor(Math.random() * 10 + 1);
+      const categoryId = getRandomNumber({
+        min: 1,
+        max: departmentsArray.length - 1,
+      });
 
       await client.query(
         "INSERT INTO products (name, category_id, description, price, stock) VALUES ($1, $2, $3, $4, $5)",
@@ -114,7 +120,7 @@ export const seedUsers = async (usersLimit: number) => {
 
 export const seedDataBase = async ({
   productsLimit,
-  usersLimit = 20,
+  usersLimit = USERS_LIMIT,
 }: {
   productsLimit: number;
   usersLimit?: number;
