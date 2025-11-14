@@ -1,6 +1,10 @@
 import { faker } from "@faker-js/faker";
 
+import bcrypt from "bcrypt";
+
 import pool from "./index.js";
+
+const SALT_ROUNDS = 10;
 
 const departmentsArray: string[] = [
   "Movies",
@@ -51,6 +55,8 @@ export const seedProducts = async (limit: number) => {
     console.log(`✓ Completed! ${limit} products seeded!`);
   } catch (err) {
     console.error("Error:", err);
+  } finally {
+    client.release();
   }
 };
 
@@ -71,14 +77,49 @@ export const seedCategories = async () => {
     }
   } catch (err) {
     console.error("Error:", err);
+  } finally {
+    client.release();
+  }
+};
+
+export const seedUsers = async (usersLimit: number) => {
+  const client = await pool.connect();
+
+  try {
+    const defaultPassword = "password123";
+    const defaultPasswordHash = await bcrypt.hash(defaultPassword, SALT_ROUNDS);
+
+    for (let i = 0; i <= usersLimit; i++) {
+      const name = faker.person.fullName();
+      const email = faker.internet.email();
+
+      const query = `
+        INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)
+      `;
+
+      await client.query(query, [name, email, defaultPasswordHash]);
+
+      if (i % 10 === 0) console.log(`✓ Seeded ${i} users...`);
+    }
+
+    console.log(
+      `✓ Completed! ${usersLimit} users seeded! (All users have password: "${defaultPassword}")`
+    );
+  } catch (err) {
+    console.error("Error:", err);
+  } finally {
+    client.release();
   }
 };
 
 export const seedDataBase = async ({
   productsLimit,
+  usersLimit = 20,
 }: {
   productsLimit: number;
+  usersLimit?: number;
 }) => {
   await seedCategories();
+  await seedUsers(usersLimit);
   await seedProducts(productsLimit);
 };

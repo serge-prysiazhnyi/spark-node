@@ -102,14 +102,17 @@ async function initDB() {
     `);
     console.log("DB initialized");
 
-    const catogoriesResult = await pool.query(
+    const categoriesResult = await pool.query(
       "SELECT COUNT(id) from categories"
     );
 
-    const categoriesCount = catogoriesResult.rows[0]?.count;
+    const usersResult = await pool.query("SELECT COUNT(id) FROM users");
 
-    if (parseInt(categoriesCount) === 0) {
-      seedDataBase({ productsLimit: 250 });
+    const categoriesCount = parseInt(categoriesResult.rows[0]?.count || "0");
+    const usersCount = parseInt(usersResult.rows[0]?.count || "0");
+
+    if (categoriesCount === 0 || usersCount === 0) {
+      await seedDataBase({ productsLimit: 250 });
     }
   } catch (err) {
     console.error("DB init error:", err);
