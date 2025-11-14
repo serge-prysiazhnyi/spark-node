@@ -1,8 +1,7 @@
 import type { OrderQuery, OrderFilterOptions } from "../../../types/orders.js";
 
 export const parseOrderQuery = (query: OrderQuery): OrderFilterOptions => {
-  const { page, limit, sort, order, product_id, user_id, maxTotal, minTotal } =
-    query;
+  const { page, limit, sort, order, user_id, maxTotal, minTotal } = query;
 
   const pageNum = Math.max(parseInt(page || "1"), 1);
   const limitNum = Math.min(100, parseInt(limit || "20"));
@@ -24,10 +23,6 @@ export const parseOrderQuery = (query: OrderQuery): OrderFilterOptions => {
     maxTotal: maxTotalNum,
     minTotal: minTotalNum,
   };
-
-  if (!!product_id && isNaN(parseInt(product_id))) {
-    result.productId = parseInt(product_id);
-  }
 
   if (!!user_id && isNaN(parseInt(user_id))) {
     result.userId = parseInt(user_id);
