@@ -9,10 +9,53 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
   port: Number(process.env.DB_PORT),
   max: 20, // Pool for perf
+  connectionTimeoutMillis: 10000, // 10 seconds timeout
 });
+
+// Retry connection with exponential backoff
+async function waitForDB(maxRetries = 10, delay = 2000) {
+  // Log connection details (without password)
+  console.log("Attempting to connect to database:", {
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    database: process.env.DB_NAME,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD ? "***" : "MISSING",
+  });
+
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      const client = await pool.connect();
+      await client.query("SELECT 1");
+      client.release();
+      console.log("✅ Database connection established");
+      return true;
+    } catch (err: any) {
+      const errorMessage = err?.message || String(err);
+      const errorCode = err?.code;
+
+      console.error(
+        `❌ Database connection failed (attempt ${i + 1}/${maxRetries}):`,
+        errorCode || errorMessage
+      );
+
+      if (i === maxRetries - 1) {
+        console.error("❌ All retry attempts exhausted. Final error:", err);
+        throw err;
+      }
+
+      const waitTime = delay * Math.pow(2, i);
+      console.log(`⏳ Retrying in ${waitTime}ms...`);
+      await new Promise((resolve) => setTimeout(resolve, waitTime));
+    }
+  }
+}
 
 async function initDB() {
   try {
+    // Wait for database to be ready before initializing
+    await waitForDB();
+
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
